@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Мессенджер · премиум</title>
+    <style>
+        /* === Сброс и переменные === */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            background: #0b0b0b;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 0;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 480px;
+            height: 95vh;
+            max-height: 800px;
+            background: #1e1e1e;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        /* === Плавные анимации === */
+        .screen, .drawer, .drawer-overlay, .btn, .btn-small, .drawer-item, 
+        .avatar, .user-id, .input-field, .section-card, .search-result,
+        #dynamic-content > * {
+            transition: all 0.2s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #dynamic-content > * {
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        /* === Экраны (переключение) === */
+        .screen {
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            background: #1e1e1e;
+            color: #fff;
+            overflow-y: auto;
+            padding: 16px;
+            position: relative;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* === Логин === */
+        #login-screen {
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            background: linear-gradient(145deg, #1c1c1e, #141414);
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 320px;
+            background: #2c2c2e;
+            padding: 28px 22px;
+            border-radius: 24px;
+            box-shadow: 0 8px 16px #00000050;
+        }
+
+        .login-box h2 {
+            margin-bottom: 24px;
+            font-weight: 600;
+            color: #fff;
+            text-align: center;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 14px 18px;
+            margin-bottom: 16px;
+            background: #3a3a3c;
+            border: 1px solid #4a4a4c;
+            border-radius: 40px;
+            color: #fff;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .input-field:focus {
+            border-color: #5e9cf0;
+            background: #3f3f41;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 40px;
+            border: none;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            background: #5e9cf0;
+            color: white;
+            margin-bottom: 12px;
+        }
+
+        .btn.secondary {
+            background: #3a3a3c;
+            color: #fff;
+            border: 1px solid #5e5e5e;
+        }
+
+        .btn:active { opacity: 0.7; transform: scale(0.98); }
+
+        /* === Главный экран === */
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0 16px;
+            border-bottom: 1px solid #333;
+            margin-bottom: 16px;
+        }
+
+        .avatar-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+        }
+
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #2e5a8a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 600;
+            font-size: 20px;
+            color: white;
+            text-transform: uppercase;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+        }
+
+        /* Премиум-рамка с анимацией */
+        .avatar.premium {
+            box-shadow: 0 0 0 3px #1e1e1e, 0 0 0 5px #ffd966, 0 0 0 7px #ffb347;
+            animation: premiumGlow 2s infinite alternate;
+        }
+
+        @keyframes premiumGlow {
+            from { box-shadow: 0 0 0 3px #1e1e1e, 0 0 0 5px #ffd966, 0 0 0 7px #ffaa33; }
+            to { box-shadow: 0 0 0 3px #1e1e1e, 0 0 0 5px #ffb347, 0 0 0 7px #ff8c00; }
+        }
+
+        /* Зелёный кружок онлайна */
+        .online-indicator {
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 14px;
+            height: 14px;
+            background: #32cd32;
+            border: 2px solid #1e1e1e;
+            border-radius: 50%;
+            z-index: 10;
+        }
+
+        .menu-icon {
+            font-size: 28px;
+            cursor: pointer;
+            padding: 8px;
+            margin: -8px;
+            color: #bbb;
+        }
+        .menu-icon:active { opacity: 0.6; }
+
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* === Цвета имён — как у ID (#9a9a9e) === */
+        #header-username,
+        #drawer-name,
+        .profile-username,
+        .search-username {
+            color: #9a9a9e !important;
+            font-weight: 500;
+        }
+
+        /* === Дровер (выездная панель) === */
+        .drawer {
+            position: absolute;
+            top: 0;
+            right: -100%;
+            width: 85%;
+            max-width: 360px;
+            height: 100%;
+            background: #262628;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-left: 1px solid #3a3a3c;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.6);
+            transition: right 0.25s cubic-bezier(0.2, 0.9, 0.3, 1);
+            z-index: 1000;
+            padding: 24px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            overflow-y: auto;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 999;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        .drawer-overlay.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .drawer-avatar {
+            width: 70px;
+            height: 70px;
+            font-size: 30px;
+            margin-bottom: 8px;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .drawer-item {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 14px 16px;
+            background: #3a3a3c;
+            border-radius: 18px;
+            color: white;
+            font-size: 17px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            width: 100%;
+            text-align: left;
+        }
+        .drawer-item:hover { background: #4a4a4c; }
+        .drawer-item:active { transform: scale(0.98); background: #5a5a5c; }
+
+        .drawer-userinfo {
+            padding: 8px 0;
+            border-bottom: 1px solid #3a3a3c;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .user-id {
+            color: #9a9a9e;
+            font-size: 15px;
+            margin-top: 6px;
+            word-break: break-all;
+            cursor: pointer;
+        }
+        .user-id:active { opacity: 0.7; }
+
+        /* === Секции (профиль, настройки, поиск) === */
+        .section-card {
+            background: #2c2c2e;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .section-card:hover { box-shadow: 0 8px 18px rgba(0,0,0,0.3); }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 18px;
+            color: #fff;
+        }
+
+        .premium-badge {
+            background: #ffb347;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #000;
+        }
+
+        .btn-small {
+            padding: 10px 20px;
+            background: #5e9cf0;
+            border-radius: 40px;
+            border: none;
+            color: white;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .btn-small:active { opacity: 0.7; transform: scale(0.96); }
+
+        hr {
+            border: 0.5px solid #444;
+            margin: 20px 0;
+        }
+
+        .search-result {
+            background: #3a3a3c;
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 16px;
+            animation: fadeIn 0.3s;
+        }
+
+        #copy-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #3a3a3c;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 40px;
+            z-index: 2000;
+            display: none;
+            font-weight: 500;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+            border: 1px solid #5e5e5e;
+            animation: fadeIn 0.2s;
+        }
+
+        /* Центрирование аватарки в профиле */
+        .profile-avatar-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 12px;
+        }
+
+        /* Скрытый input для загрузки аватара */
+        .hidden-input {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- ЭКРАН ВХОДА / РЕГИСТРАЦИИ -->
+        <div id="login-screen" class="screen active">
+            <div class="login-box">
+                <h2>Вход в чат</h2>
+                <input type="text" id="login-name" class="input-field" placeholder="Имя пользователя" autocomplete="off">
+                <input type="password" id="login-pass" class="input-field" placeholder="Пароль">
+                <button id="login-btn" class="btn">Войти</button>
+                <button id="register-btn" class="btn secondary">Создать аккаунт</button>
+                <div id="login-message" style="color: #ffa07a; text-align: center; margin-top: 12px;"></div>
+            </div>
+        </div>
+
+        <!-- ГЛАВНЫЙ ЭКРАН ПОСЛЕ АВТОРИЗАЦИИ -->
+        <div id="main-screen" class="screen">
+            <!-- Шапка с тремя линиями -->
+            <div class="main-header">
+                <div class="avatar-wrapper">
+                    <div id="header-avatar" class="avatar">U</div>
+                    <span id="header-username" class="profile-username">Загрузка</span>
+                </div>
+                <span id="menu-trigger" class="menu-icon">≡</span>
+            </div>
+
+            <!-- Динамический контент (по умолчанию поиск) -->
+            <div id="dynamic-content" class="content-area"></div>
+        </div>
+
+        <!-- Дровер (панель справа) -->
+        <div id="drawer-overlay" class="drawer-overlay"></div>
+        <div id="drawer" class="drawer">
+            <div style="display: flex; justify-content: flex-end;">
+                <span id="close-drawer" style="font-size: 30px; color: #aaa; cursor: pointer;">×</span>
+            </div>
+            <div class="drawer-userinfo">
+                <div style="position: relative; display: inline-block;">
+                    <div id="drawer-avatar" class="avatar drawer-avatar">U</div>
+                    <span id="drawer-online" class="online-indicator"></span>
+                </div>
+                <div style="font-size: 22px; font-weight: 700; margin-top: 12px;" id="drawer-name" class="profile-username">Имя</div>
+                <div class="user-id" id="drawer-id">ID: загрузка</div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+                <button class="drawer-item" id="drawer-profile">Мой профиль</button>
+                <button class="drawer-item" id="drawer-settings">Настройки</button>
+                <button class="drawer-item" id="drawer-search">Найти человека</button>
+                <button class="drawer-item" id="drawer-logout">Выйти</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Скрытый input для загрузки аватара -->
+    <input type="file" id="avatar-upload" class="hidden-input" accept="image/*">
+
+    <!-- Уведомление о копировании ID -->
+    <div id="copy-toast">ID скопирован</div>
+
+    <script>
+        (function() {
+            "use strict";
+
+            // ---------- ХРАНИЛИЩЕ ----------
+            const STORAGE_USERS = 'messenger_users';
+            const STORAGE_CURRENT = 'messenger_current';
+
+            let users = JSON.parse(localStorage.getItem(STORAGE_USERS)) || [];
+            let currentUserId = localStorage.getItem(STORAGE_CURRENT) || null;
+
+            // ---------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ----------
+            function saveUsers() {
+                localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+            }
+
+            function saveCurrentUser(id) {
+                currentUserId = id;
+                if (id) localStorage.setItem(STORAGE_CURRENT, id);
+                else localStorage.removeItem(STORAGE_CURRENT);
+            }
+
+            function generateUniqueId() {
+                let id;
+                do {
+                    id = 'UID' + Date.now() + Math.random().toString(36).substring(2, 8).toUpperCase();
+                } while (users.find(u => u.id === id));
+                return id;
+            }
+
+            function findUserById(id) {
+                return users.find(u => u.id === id);
+            }
+
+            function getCurrentUser() {
+                return users.find(u => u.id === currentUserId);
+            }
+
+            function updateUser(updatedUser) {
+                const index = users.findIndex(u => u.id === updatedUser.id);
+                if (index !== -1) {
+                    users[index] = updatedUser;
+                    saveUsers();
+                }
+            }
+
+            // ---------- ЗАГРУЗКА АВАТАРА ----------
+            function setupAvatarUpload() {
+                const fileInput = document.getElementById('avatar-upload');
+                fileInput.onchange = function(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = function(ev) {
+                        const user = getCurrentUser();
+                        if (user) {
+                            user.avatar = ev.target.result; // base64
+                            updateUser(user);
+                            updateHeaderInfo();
+                            // Если открыт профиль, обновить его
+                            if (document.querySelector('.section-title')?.innerText === 'Мой профиль') {
+                                renderProfile();
+                            }
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                };
+            }
+            setupAvatarUpload();
+
+            // ---------- КОПИРОВАНИЕ ID ----------
+            function showCopyToast(text) {
+                const toast = document.getElementById('copy-toast');
+                toast.textContent = `ID ${text} скопирован`;
+                toast.style.display = 'block';
+                setTimeout(() => { toast.style.display = 'none'; }, 1500);
+            }
+
+            document.addEventListener('click', function(e) {
+                const userIdElement = e.target.closest('.user-id');
+                if (!userIdElement) return;
+                const fullText = userIdElement.innerText || '';
+                if (fullText.includes('ID:')) {
+                    let idValue = fullText.replace('ID:', '').trim();
+                    if (idValue && idValue !== 'загрузка') {
+                        navigator.clipboard.writeText(idValue).then(() => {
+                            showCopyToast(idValue);
+                        }).catch(() => {
+                            alert('Не удалось скопировать');
+                        });
+                    }
+                }
+            });
+
+            // ---------- ПЕРЕКЛЮЧЕНИЕ ЭКРАНОВ ----------
+            function showLoginScreen() {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById('login-screen').classList.add('active');
+                document.getElementById('login-message').innerText = '';
+            }
+
+            function showMainScreen() {
+                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+                document.getElementById('main-screen').classList.add('active');
+                updateHeaderInfo();
+                renderSearch();
+            }
+
+            // Обновление шапки и дровера (аватар, имя, статус онлайн)
+            function updateHeaderInfo() {
+                const user = getCurrentUser();
+                if (!user) return;
+                
+                // Аватар
+                updateAvatarElement('header-avatar', user);
+                updateAvatarElement('drawer-avatar', user);
+                
+                // Имя
+                document.getElementById('header-username').innerText = user.name || 'Без имени';
+                document.getElementById('drawer-name').innerText = user.name || 'Без имени';
+                document.getElementById('drawer-id').innerText = `ID: ${user.id}`;
+
+                // Премиум рамка
+                const headerAvatar = document.getElementById('header-avatar');
+                const drawerAvatar = document.getElementById('drawer-avatar');
+                if (user.premium) {
+                    headerAvatar.classList.add('premium');
+                    drawerAvatar.classList.add('premium');
+                } else {
+                    headerAvatar.classList.remove('premium');
+                    drawerAvatar.classList.remove('premium');
+                }
+
+                // Онлайн статус (в дровере всегда зелёный для текущего)
+                const drawerOnline = document.getElementById('drawer-online');
+                if (user.online) {
+                    drawerOnline.style.display = 'block';
+                } else {
+                    drawerOnline.style.display = 'none';
+                }
+            }
+
+            // Утилита для установки аватара (фон или инициалы)
+            function updateAvatarElement(elementId, user) {
+                const el = document.getElementById(elementId);
+                if (user.avatar) {
+                    el.style.backgroundImage = `url('${user.avatar}')`;
+                    el.style.backgroundSize = 'cover';
+                    el.style.backgroundPosition = 'center';
+                    el.innerText = ''; // убираем инициалы
+                } else {
+                    el.style.backgroundImage = '';
+                    el.innerText = user.name ? user.name.charAt(0).toUpperCase() : '?';
+                }
+            }
+
+            // ---------- ДРОВЕР ----------
+            const drawer = document.getElementById('drawer');
+            const overlay = document.getElementById('drawer-overlay');
+
+            function openDrawer() {
+                drawer.classList.add('open');
+                overlay.classList.add('active');
+                updateHeaderInfo();
+            }
+            function closeDrawer() {
+                drawer.classList.remove('open');
+                overlay.classList.remove('active');
+            }
+
+            // Свайп справа
+            let touchStartX = 0, touchEndX = 0;
+            document.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            });
+            document.addEventListener('touchend', (e) => {
+                touchEndX = e.changedTouches[0].screenX;
+                const screenWidth = window.innerWidth;
+                if (touchStartX > screenWidth - 80 && (touchStartX - touchEndX) > 70) {
+                    openDrawer();
+                }
+            });
+
+            document.getElementById('menu-trigger').addEventListener('click', openDrawer);
+            document.getElementById('close-drawer').addEventListener('click', closeDrawer);
+            overlay.addEventListener('click', closeDrawer);
+
+            // ---------- РЕГИСТРАЦИЯ И ВХОД ----------
+            document.getElementById('register-btn').addEventListener('click', registerHandler);
+            document.getElementById('login-btn').addEventListener('click', loginHandler);
+
+            function registerHandler() {
+                const name = document.getElementById('login-name').value.trim();
+                const pass = document.getElementById('login-pass').value.trim();
+                if (!name || !pass) {
+                    document.getElementById('login-message').innerText = 'Введите имя и пароль';
+                    return;
+                }
+
+                const newId = generateUniqueId();
+                const newUser = {
+                    id: newId,
+                    name: name,
+                    password: pass,
+                    premium: false,
+                    online: true,        // при регистрации сразу онлайн
+                    avatar: null         // аватар отсутствует
+                };
+                users.push(newUser);
+                saveUsers();
+                saveCurrentUser(newId);
+                showMainScreen();
+                updateHeaderInfo();
+                closeDrawer();
+                document.getElementById('login-message').innerText = '';
+            }
+
+            function loginHandler() {
+                const name = document.getElementById('login-name').value.trim();
+                const pass = document.getElementById('login-pass').value.trim();
+                const user = users.find(u => u.name === name && u.password === pass);
+                if (user) {
+                    // Установить онлайн
+                    user.online = true;
+                    updateUser(user);
+                    saveCurrentUser(user.id);
+                    showMainScreen();
+                    updateHeaderInfo();
+                    closeDrawer();
+                } else {
+                    document.getElementById('login-message').innerHTML = 'Неверное имя или пароль';
+                }
+                document.getElementById('login-pass').value = '';
+            }
+
+            function logout() {
+                const user = getCurrentUser();
+                if (user) {
+                    user.online = false;
+                    updateUser(user);
+                }
+                saveCurrentUser(null);
+                showLoginScreen();
+                closeDrawer();
+            }
+
+            // ---------- НАСТРОЙКИ ----------
+            function renderSettings() {
+                const user = getCurrentUser();
+                if (!user) return;
+                const dyn = document.getElementById('dynamic-content');
+                dyn.innerHTML = `
+                    <div class="section-card">
+                        <div class="section-title">Настройки</div>
+                        <div style="margin-bottom: 24px;">
+                            <div style="font-weight: 600; margin-bottom: 8px;">Изменить имя</div>
+                            <input type="text" id="new-name" class="input-field" placeholder="Новое имя" value="${user.name}">
+                            <button id="change-name-btn" class="btn-small" style="margin-top: 8px;">Сохранить имя</button>
+                        </div>
+                        <hr>
+                        <div style="margin-bottom: 24px;">
+                            <div style="font-weight: 600; margin-bottom: 8px;">Изменить пароль</div>
+                            <input type="password" id="old-pass" class="input-field" placeholder="Старый пароль">
+                            <input type="password" id="new-pass" class="input-field" placeholder="Новый пароль">
+                            <button id="change-pass-btn" class="btn-small" style="margin-top: 8px;">Сменить пароль</button>
+                            <div id="pass-message" style="color: #ffb347; margin-top: 6px;"></div>
+                        </div>
+                        <hr>
+                        <div style="margin-bottom: 8px;">
+                            <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                                <span style="font-size: 20px; font-weight: 700;">Premium user</span>
+                                ${user.premium ? '<span class="premium-badge">АКТИВЕН</span>' : ''}
+                            </div>
+                            <p style="color: #ccc; margin: 12px 0;">Купить Premium — эксклюзивная рамка на аватар</p>
+                            <div style="display: flex; gap: 12px;">
+                                <button id="buy-premium-rub" class="btn-small" style="background: #ffb347; color: black;">499 ₽</button>
+                                <button id="buy-premium-usd" class="btn-small" style="background: #ffb347; color: black;">6.49 $</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                document.getElementById('change-name-btn').addEventListener('click', () => {
+                    const newName = document.getElementById('new-name').value.trim();
+                    if (newName && newName !== user.name) {
+                        user.name = newName;
+                        updateUser(user);
+                        updateHeaderInfo();
+                        document.getElementById('new-name').value = user.name;
+                    }
+                });
+
+                document.getElementById('change-pass-btn').addEventListener('click', () => {
+                    const old = document.getElementById('old-pass').value;
+                    const newPass = document.getElementById('new-pass').value;
+                    if (old !== user.password) {
+                        document.getElementById('pass-message').innerText = 'Старый пароль неверен';
+                    } else if (!newPass) {
+                        document.getElementById('pass-message').innerText = 'Новый пароль не может быть пустым';
+                    } else {
+                        user.password = newPass;
+                        updateUser(user);
+                        document.getElementById('pass-message').innerText = 'Пароль изменён';
+                        document.getElementById('old-pass').value = '';
+                        document.getElementById('new-pass').value = '';
+                    }
+                });
+
+                function purchasePremium() {
+                    if (!user.premium) {
+                        user.premium = true;
+                        updateUser(user);
+                        updateHeaderInfo();
+                        renderSettings();
+                    }
+                    // Переход в Telegram бот
+                    window.open('https://t.me/criminalrp_official_bot', '_blank');
+                }
+
+                document.getElementById('buy-premium-rub')?.addEventListener('click', purchasePremium);
+                document.getElementById('buy-premium-usd')?.addEventListener('click', purchasePremium);
+            }
+
+            // ---------- ПРОФИЛЬ (с загрузкой аватара) ----------
+            function renderProfile() {
+                const user = getCurrentUser();
+                if (!user) return;
+                const dyn = document.getElementById('dynamic-content');
+                dyn.innerHTML = `
+                    <div class="section-card">
+                        <div class="section-title">Мой профиль</div>
+                        <div class="profile-avatar-container">
+                            <div style="position: relative; display: inline-block;">
+                                <div id="profile-avatar" class="avatar ${user.premium ? 'premium' : ''}" style="width: 80px; height: 80px; font-size: 36px; margin-bottom: 8px; background-size: cover; background-position: center;">
+                                    ${user.avatar ? '' : (user.name ? user.name.charAt(0).toUpperCase() : '?')}
+                                </div>
+                                <span class="online-indicator" style="bottom: 6px; right: 6px;"></span>
+                            </div>
+                            <div style="font-size: 22px; font-weight: 700;" class="profile-username">${user.name}</div>
+                            <div class="user-id" style="font-size: 15px; margin-top: 4px;">ID: ${user.id}</div>
+                            <div style="margin-top: 12px; color: #9a9a9e;">${user.premium ? 'Premium' : 'обычный'}</div>
+                            <button id="upload-avatar-btn" class="btn-small" style="margin-top: 16px;">Загрузить аватар</button>
+                        </div>
+                    </div>
+                `;
+
+                // Устанавливаем аватар если есть
+                const profileAvatar = document.getElementById('profile-avatar');
+                if (user.avatar) {
+                    profileAvatar.style.backgroundImage = `url('${user.avatar}')`;
+                    profileAvatar.innerText = '';
+                }
+
+                document.getElementById('upload-avatar-btn').addEventListener('click', () => {
+                    document.getElementById('avatar-upload').click();
+                });
+            }
+
+            // ---------- ПОИСК ЛЮДЕЙ (главный экран) ----------
+            function renderSearch() {
+                const dyn = document.getElementById('dynamic-content');
+                dyn.innerHTML = `
+                    <div class="section-card">
+                        <div class="section-title">Найти человека</div>
+                        <input type="text" id="search-id-input" class="input-field" placeholder="Введите ID пользователя">
+                        <button id="search-btn" class="btn-small">Найти</button>
+                        <div id="search-result-container" style="margin-top: 20px;"></div>
+                    </div>
+                `;
+
+                document.getElementById('search-btn').addEventListener('click', () => {
+                    const searchId = document.getElementById('search-id-input').value.trim();
+                    const resultDiv = document.getElementById('search-result-container');
+                    if (!searchId) {
+                        resultDiv.innerHTML = '<div style="color: #aaa;">Введите ID</div>';
+                        return;
+                    }
+                    const found = findUserById(searchId);
+                    if (found) {
+                        // Показываем статус онлайн если пользователь онлайн
+                        const onlineIndicator = found.online ? '<span class="online-indicator" style="position: relative; bottom: auto; right: auto; display: inline-block; margin-left: 8px;"></span>' : '';
+                        resultDiv.innerHTML = `
+                            <div class="search-result">
+                                <div style="display: flex; align-items: center; gap: 16px;">
+                                    <div style="position: relative;">
+                                        <div class="avatar ${found.premium ? 'premium' : ''}" style="width: 50px; height: 50px; background-size: cover; background-position: center;">
+                                            ${found.avatar ? '' : found.name.charAt(0).toUpperCase()}
+                                        </div>
+                                        ${found.online ? '<span class="online-indicator" style="bottom: 0; right: 0;"></span>' : ''}
+                                    </div>
+                                    <div>
+                                        <div style="display: flex; align-items: center; gap: 6px;">
+                                            <strong class="search-username" style="color: #9a9a9e;">${found.name}</strong>
+                                        </div>
+                                        <div class="user-id" style="color: #9a9a9e; font-size: 13px;">ID: ${found.id}</div>
+                                        <div style="color: #9a9a9e;">${found.premium ? 'Premium' : 'обычный'}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        // Устанавливаем фон аватара если есть
+                        const avatarDiv = resultDiv.querySelector('.avatar');
+                        if (found.avatar) {
+                            avatarDiv.style.backgroundImage = `url('${found.avatar}')`;
+                            avatarDiv.innerText = '';
+                        }
+                    } else {
+                        resultDiv.innerHTML = '<div style="color: #ff7b7b;">Пользователь не найден</div>';
+                    }
+                });
+            }
+
+            // ---------- ПРИВЯЗКА К ДРОВЕРУ ----------
+            document.getElementById('drawer-profile').addEventListener('click', () => {
+                closeDrawer(); renderProfile();
+            });
+            document.getElementById('drawer-settings').addEventListener('click', () => {
+                closeDrawer(); renderSettings();
+            });
+            document.getElementById('drawer-search').addEventListener('click', () => {
+                closeDrawer(); renderSearch();
+            });
+            document.getElementById('drawer-logout').addEventListener('click', () => {
+                closeDrawer(); logout();
+            });
+
+            // ---------- АВТОМАТИЧЕСКИЙ ВХОД ----------
+            if (currentUserId) {
+                const userExists = users.find(u => u.id === currentUserId);
+                if (userExists) {
+                    userExists.online = true;
+                    updateUser(userExists);
+                    showMainScreen();
+                    updateHeaderInfo();
+                } else {
+                    saveCurrentUser(null);
+                    showLoginScreen();
+                }
+            } else {
+                showLoginScreen();
+            }
+
+            drawer.addEventListener('touchstart', (e) => e.stopPropagation());
+
+            // При закрытии вкладки / выходе – установить онлайн = false (не обязательно, но улучшает реализм)
+            window.addEventListener('beforeunload', function() {
+                const user = getCurrentUser();
+                if (user) {
+                    user.online = false;
+                    // Синхронное сохранение не гарантируется, но для демо ок
+                    localStorage.setItem(STORAGE_USERS, JSON.stringify(users));
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
